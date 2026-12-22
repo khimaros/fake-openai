@@ -11,6 +11,7 @@ use crate::capture;
 use crate::handlers::{
     audio::{AudioSpeech, AudioTranscriptions, AudioVoices, VoiceRegistry},
     chat::ChatCompletions,
+    gemini::Interactions,
     images::ImagesGenerations,
     llama::{Completion, Embedding, Props, Tokenize},
     models::Models,
@@ -55,6 +56,7 @@ impl Router {
                 Box::new(AudioTranscriptions),
                 Box::new(AudioVoices),
                 Box::new(VoiceRegistry),
+                Box::new(Interactions),
                 Box::new(ImagesGenerations),
                 Box::new(Models),
                 Box::new(Props),

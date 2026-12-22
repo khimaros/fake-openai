@@ -66,6 +66,9 @@ pub struct Behavior {
     // an advertised meta.llamaswap alias. off by default so the mock answers as
     // a plain openai-compatible server unless a caller opts in.
     pub llamaswap: bool,
+    // when set, serve gemini's interactions api (POST /v1beta/interactions), which its speech
+    // and its transcription both go through. off by default, as every non-openai family is.
+    pub gemini: bool,
     // how long to hold between speech.audio.delta frames, in ms. 0 (the default) answers the whole
     // reply in one write, which is the fast, deterministic thing a bench usually wants.
     //
@@ -104,6 +107,7 @@ impl Default for Behavior {
             context_window: None,
             chars_per_token: DEFAULT_CHARS_PER_TOKEN,
             llamaswap: false,
+            gemini: false,
             empty_transcript: false,
             speech_frame_delay_ms: 0,
             transcript: None,

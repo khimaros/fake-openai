@@ -33,7 +33,12 @@ impl Handler for ImagesGenerations {
     // honors `n` (default 1) and the request's response_format; a url request
     // gets a data: url, since the mock has nowhere to host a file.
     fn handle(&self, _state: &Shared, req: &ParsedRequest) -> HttpResponse {
-        let n = req.body.get("n").and_then(|v| v.as_u64()).unwrap_or(1).max(1);
+        let n = req
+            .body
+            .get("n")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(1)
+            .max(1);
         let as_url = req.body.get("response_format").and_then(|v| v.as_str()) == Some("url");
         let encoded = b64(&PNG_1X1);
         let data: Vec<Value> = (0..n)

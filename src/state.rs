@@ -9,9 +9,7 @@ use serde_json::{json, Value};
 
 use crate::behavior::{Behavior, DEFAULT_CHAT_TEMPLATE};
 use crate::config::{normalize_model, Config};
-use crate::llama::{
-    push_embedding_specs, push_score_specs, EmbeddingSpec, ScoreSpec, POOLINGS,
-};
+use crate::llama::{push_embedding_specs, push_score_specs, EmbeddingSpec, ScoreSpec, POOLINGS};
 use crate::responses::{push_specs, ResponseSpec};
 
 pub type Shared = Arc<State>;
@@ -334,6 +332,7 @@ impl State {
             "chars_per_token": b.chars_per_token,
             "llamaswap": b.llamaswap,
             "llamacpp": b.llamacpp,
+            "gemini": b.gemini,
             "chat_template": b.chat_template.clone().map(Value::from).unwrap_or(Value::Null),
             "pooling": b.pooling,
             "empty_transcript": b.empty_transcript,
@@ -387,6 +386,9 @@ impl State {
         if let Some(v) = body.get("llamacpp").and_then(|x| x.as_bool()) {
             b.llamacpp = v;
         }
+        if let Some(v) = body.get("gemini").and_then(|x| x.as_bool()) {
+            b.gemini = v;
+        }
         // an explicit null restores the built-in template; a string replaces it.
         if let Some(v) = body.get("chat_template") {
             b.chat_template = if v.is_null() {
@@ -419,6 +421,10 @@ impl State {
 
     pub fn llamaswap_enabled(&self) -> bool {
         self.behavior.lock().unwrap().llamaswap
+    }
+
+    pub fn gemini_enabled(&self) -> bool {
+        self.behavior.lock().unwrap().gemini
     }
 
     pub fn llamacpp_enabled(&self) -> bool {

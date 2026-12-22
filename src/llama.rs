@@ -67,12 +67,16 @@ pub fn resolve_key(key: &str) -> Result<u32, String> {
         if id < VOCAB {
             return Ok(id);
         }
-        return Err(format!("token id {key} is outside the {VOCAB}-piece vocabulary"));
+        return Err(format!(
+            "token id {key} is outside the {VOCAB}-piece vocabulary"
+        ));
     }
     let mut chars = key.chars();
     match (chars.next(), chars.next()) {
         (Some(c), None) if c.is_ascii() => Ok(c as u32),
-        _ => Err(format!("token {key:?} is not one ascii character or a token id")),
+        _ => Err(format!(
+            "token {key:?} is not one ascii character or a token id"
+        )),
     }
 }
 
@@ -129,10 +133,7 @@ impl ScoreSpec {
             cache_n: v.get("cache_n").and_then(|x| x.as_u64()).unwrap_or(0),
             error,
             status,
-            delay_ms: v
-                .get("delay_ms")
-                .and_then(|x| x.as_u64())
-                .unwrap_or(0),
+            delay_ms: v.get("delay_ms").and_then(|x| x.as_u64()).unwrap_or(0),
         })
     }
 
@@ -169,8 +170,11 @@ impl ScoreSpec {
         let mut entries = self.distribution();
         // highest probability first, and by id on a tie so two runs of the same
         // spec return byte-identical bytes.
-        entries.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal)
-            .then(a.0.cmp(&b.0)));
+        entries.sort_by(|a, b| {
+            b.1.partial_cmp(&a.1)
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then(a.0.cmp(&b.0))
+        });
         entries.truncate(width);
         // pad to the requested width with the rest of the vocabulary, ascending by
         // id. a real server returns the top n of a whole vocabulary, and a client
@@ -178,8 +182,7 @@ impl ScoreSpec {
         // entries would delete the distinction between "outside the top k" and
         // "probability zero" that its whole widening ladder is built on.
         if entries.len() < width {
-            let used: std::collections::HashSet<u32> =
-                entries.iter().map(|(id, _)| *id).collect();
+            let used: std::collections::HashSet<u32> = entries.iter().map(|(id, _)| *id).collect();
             entries.extend(
                 (0..VOCAB)
                     .filter(|id| !used.contains(id))
@@ -303,7 +306,10 @@ impl EmbeddingSpec {
         let vector = match v.get("vector") {
             Some(Value::Array(a)) if !a.is_empty() => Some(
                 a.iter()
-                    .map(|x| x.as_f64().ok_or("vector holds something that is not a number"))
+                    .map(|x| {
+                        x.as_f64()
+                            .ok_or("vector holds something that is not a number")
+                    })
                     .collect::<Result<Vec<f64>, _>>()?,
             ),
             // a spec with no vector is a fault or a timing spec
@@ -343,7 +349,10 @@ impl EmbeddingSpec {
     /// a hidden state per token: its id repeated across the width, with the
     /// scripted vector in place of the last one.
     pub fn rows(&self, tokens: &[u32]) -> Vec<Vec<f64>> {
-        let width = self.vector.as_ref().map_or(DEFAULT_EMBEDDING_WIDTH, |v| v.len());
+        let width = self
+            .vector
+            .as_ref()
+            .map_or(DEFAULT_EMBEDDING_WIDTH, |v| v.len());
         let mut rows: Vec<Vec<f64>> = tokens.iter().map(|id| vec![*id as f64; width]).collect();
         if let (Some(last), Some(vector)) = (rows.last_mut(), &self.vector) {
             *last = vector.clone();
@@ -397,7 +406,10 @@ pub fn push_embedding_specs(
 }
 
 /// append specs from one object or an array of them, as the chat queue does.
-pub fn push_score_specs(q: &mut std::collections::VecDeque<ScoreSpec>, body: &Value) -> Result<usize, String> {
+pub fn push_score_specs(
+    q: &mut std::collections::VecDeque<ScoreSpec>,
+    body: &Value,
+) -> Result<usize, String> {
     let list: Vec<&Value> = match body {
         Value::Array(a) => a.iter().collect(),
         _ => vec![body],

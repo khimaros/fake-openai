@@ -1,3 +1,6 @@
-# deterministic rust toolchain for fake-openai builds.
+# deterministic toolchains for fake-openai builds, tests, and media capture.
 [tools]
-rust = "1.95.0"
+rust = "1.100.1"
+python = "3.14.7"
+vhs = "2.0.1"
+ttyd = "1.7.7"

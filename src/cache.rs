@@ -103,7 +103,7 @@ mod tests {
     fn a_turn_that_only_adds_to_the_last_one_is_cached_up_to_what_it_adds() {
         let first = prompt(&["a", "b"], &["sys", "hi"]);
         let next = prompt(&["a", "b"], &["sys", "hi", "hello", "more"]);
-        let said = report(&next, &[first.clone()]);
+        let said = report(&next, std::slice::from_ref(&first));
         assert_eq!(said["cached_chars"], first.chars());
         assert_eq!(said["diverged"], Value::Null);
         assert!(said["prompt_chars"].as_u64() > said["cached_chars"].as_u64());

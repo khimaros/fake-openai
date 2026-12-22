@@ -88,7 +88,11 @@ impl ResponseSpec {
             self.content_type.as_ref().map(|s| json!(s)),
         );
         insert_opt(&mut m, "content", self.content.as_ref().map(|s| json!(s)));
-        insert_opt(&mut m, "reasoning", self.reasoning.as_ref().map(|s| json!(s)));
+        insert_opt(
+            &mut m,
+            "reasoning",
+            self.reasoning.as_ref().map(|s| json!(s)),
+        );
         insert_opt(
             &mut m,
             "reasoning_chunks",
@@ -180,7 +184,10 @@ impl ResponseSpec {
         }
         // then each call's arguments, a piece at a time, the way a model writes them.
         for delta in argument_deltas {
-            frames.push(frame(self.chunk_delay_ms, self.delta_chunk(None, Some(delta))));
+            frames.push(frame(
+                self.chunk_delay_ms,
+                self.delta_chunk(None, Some(delta)),
+            ));
         }
         // a truncated stream stops here: no finish frame, no [DONE].
         if !self.truncate {

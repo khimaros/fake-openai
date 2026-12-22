@@ -36,6 +36,7 @@ const FLAG_CONTEXT_WINDOW: &str = "--context-window";
 const FLAG_CHARS_PER_TOKEN: &str = "--chars-per-token";
 const FLAG_LLAMASWAP: &str = "--llamaswap";
 const FLAG_LLAMACPP: &str = "--llamacpp";
+const FLAG_GEMINI: &str = "--gemini";
 const FLAG_CHAT_TEMPLATE: &str = "--chat-template";
 const FLAG_POOLING: &str = "--pooling";
 const FLAG_EMPTY_TRANSCRIPT: &str = "--empty-transcript";
@@ -163,6 +164,7 @@ pub fn parse_args(args: Vec<String>) -> Result<Config, String> {
             }
             FLAG_LLAMASWAP => c.behavior.llamaswap = true,
             FLAG_LLAMACPP => c.behavior.llamacpp = true,
+            FLAG_GEMINI => c.behavior.gemini = true,
             FLAG_CHAT_TEMPLATE => {
                 c.behavior.chat_template = Some(take(&mut it, inline, FLAG_CHAT_TEMPLATE)?)
             }
@@ -254,16 +256,12 @@ pub fn usage() -> String {
     u.push_str(
         "  --default-response <json> response when the queue is empty (default: ok stream)\n",
     );
-    u.push_str(
-        "  --default-probs <json>    scoring answer when the queue is empty (--llamacpp)\n",
-    );
+    u.push_str("  --default-probs <json>    scoring answer when the queue is empty (--llamacpp)\n");
     u.push_str("  --stdin                   read response specs as jsonl from stdin\n");
     u.push_str(
         "  --models <a,b,...>        model ids reported by /v1/models (default fake-model)\n",
     );
-    u.push_str(
-        "  --models-json <json>      model objects for /v1/models, with metadata (array)\n",
-    );
+    u.push_str("  --models-json <json>      model objects for /v1/models, with metadata (array)\n");
     u.push_str("  --log-file <path>         append captured requests as jsonl\n");
     u.push_str("  --log-stdout              emit captured requests as jsonl to stdout\n");
     u.push_str("  --stall-first-with-tools  stall the first tools-bearing request\n");
@@ -288,6 +286,9 @@ pub fn usage() -> String {
         "  --llamacpp                serve llama.cpp's native /props, /tokenize, /completion\n",
     );
     u.push_str(
+        "  --gemini                  serve gemini's /v1beta/interactions (speech, transcription)\n",
+    );
+    u.push_str(
         "  --chat-template <text>    what /props reports as chat_template (default chatml)\n",
     );
     u.push_str(
@@ -309,7 +310,8 @@ pub fn usage() -> String {
         "  --transcript <text>       what transcriptions answer with (also settable at runtime\n\
          \x20                         via the admin api, so a scenario can script a conversation)\n",
     );
-    u.push_str("  --help                    show this help\n\n");
+    u.push_str("  -V, --version             show version\n");
+    u.push_str("  -h, --help                show this help\n\n");
     u.push_str("on startup prints: base_url=http://<host>:<port>/v1\n");
     u
 }

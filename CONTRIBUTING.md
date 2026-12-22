@@ -20,6 +20,7 @@ never mutate version control. cutting releases and committing is the user's job.
 
 - `make` builds the binary.
 - `make precommit` runs lint, tests, and build; it must pass before committing.
+- `make clean-build` removes cargo output; `make clean-intermediates` removes all of it but the release binaries; `make clean` also runs `clean-deps`, which has nothing to remove yet.
 
 deterministic builds use `mise` (see [mise.toml](mise.toml)).
 

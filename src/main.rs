@@ -21,6 +21,10 @@ fn main() {
         print!("{}", config::usage());
         return;
     }
+    if args.iter().any(|a| a == "--version" || a == "-V") {
+        println!("fake-openai {}", env!("CARGO_PKG_VERSION"));
+        return;
+    }
     match config::parse_args(args) {
         Ok(config) => server::serve(config),
         Err(e) => {

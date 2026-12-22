@@ -219,7 +219,10 @@ impl Server {
             .unwrap()
             .parse()
             .unwrap();
-        (status, String::from_utf8_lossy(&resp[split + 4..]).into_owned())
+        (
+            status,
+            String::from_utf8_lossy(&resp[split + 4..]).into_owned(),
+        )
     }
 
     fn get(&self, path: &str) -> (u16, String) {
@@ -363,11 +366,17 @@ fn programmed_response_non_stream_json() {
 #[test]
 fn programmed_reasoning_streams_reasoning_content() {
     let s = Server::spawn(&[]);
-    s.post("/__admin/responses", "{\"reasoning\":\"thinking\",\"content\":\"answer\"}");
+    s.post(
+        "/__admin/responses",
+        "{\"reasoning\":\"thinking\",\"content\":\"answer\"}",
+    );
     let (status, body) = s.post(CHAT_PATH, &chat_body(false, false, true));
     assert_eq!(status, 200);
     // a reasoning delta (reasoning_content) precedes the visible content delta.
-    assert!(body.contains("reasoning_content"), "no reasoning delta: {body}");
+    assert!(
+        body.contains("reasoning_content"),
+        "no reasoning delta: {body}"
+    );
     assert!(body.contains("thinking"), "reasoning text missing: {body}");
     assert!(body.contains("answer"), "content missing: {body}");
     let rpos = body.find("reasoning_content").unwrap();
@@ -378,7 +387,10 @@ fn programmed_reasoning_streams_reasoning_content() {
 #[test]
 fn programmed_reasoning_non_stream_json() {
     let s = Server::spawn(&[]);
-    s.post("/__admin/responses", "{\"reasoning\":\"thinking\",\"content\":\"answer\"}");
+    s.post(
+        "/__admin/responses",
+        "{\"reasoning\":\"thinking\",\"content\":\"answer\"}",
+    );
     let (_, body) = s.post(CHAT_PATH, &chat_body(false, false, false));
     let v = json(&body);
     assert_eq!(v["choices"][0]["message"]["reasoning_content"], "thinking");
@@ -407,7 +419,10 @@ fn programmed_reasoning_chunks_stream_one_delta_each() {
     );
     let (_, jbody) = s.post(CHAT_PATH, &chat_body(false, false, false));
     let v = json(&jbody);
-    assert_eq!(v["choices"][0]["message"]["reasoning_content"], "think more now");
+    assert_eq!(
+        v["choices"][0]["message"]["reasoning_content"],
+        "think more now"
+    );
 }
 
 // the `tool_calls` deltas of a streamed body, one json value per delta.
@@ -448,10 +463,19 @@ fn programmed_tool_call_chunks_stream_the_arguments_in_pieces() {
         .map(|d| d["function"]["arguments"].as_str().unwrap())
         .collect();
     assert_eq!(pieces.len(), 4, "expected 4 argument deltas: {body}");
-    assert!(pieces.iter().all(|p| !p.is_empty()), "an empty piece: {pieces:?}");
-    assert_eq!(pieces.concat(), whole, "the pieces must rejoin to the arguments");
     assert!(
-        deltas[1..].iter().all(|d| d["index"] == 0 && d.get("id").is_none()),
+        pieces.iter().all(|p| !p.is_empty()),
+        "an empty piece: {pieces:?}"
+    );
+    assert_eq!(
+        pieces.concat(),
+        whole,
+        "the pieces must rejoin to the arguments"
+    );
+    assert!(
+        deltas[1..]
+            .iter()
+            .all(|d| d["index"] == 0 && d.get("id").is_none()),
         "a continuation carries the index and not the id: {body}"
     );
     // a non-stream request gets the call whole: there is nothing to pace.
@@ -688,8 +712,11 @@ fn tts_speech_pcm_is_positional_not_silence() {
     // the two hazards this exists to catch. the period is coprime with the 2-byte s16_le sample
     // width, so a single-byte shift cannot coincidentally re-align, and a truncated stream
     // cannot pass by being a prefix of silence.
-    assert_ne!(pcm[1..], expected_pcm(pcm.len())[..pcm.len() - 1],
-        "a one-byte shift must be detectable");
+    assert_ne!(
+        pcm[1..],
+        expected_pcm(pcm.len())[..pcm.len() - 1],
+        "a one-byte shift must be detectable"
+    );
     assert_ne!(pcm.len(), 0);
     assert!(pcm.iter().any(|b| *b != 0), "payload is still silence");
 }
@@ -899,7 +926,10 @@ fn stt_transcript_is_configurable_and_settable_at_runtime() {
     assert_eq!(json(&body)["text"], "the build is failing again");
 
     // the next utterance is a different one, and the mock has to be able to say so mid-run.
-    let (status, _) = s.post("/__admin/behavior", "{\"transcript\":\"thanks, that worked\"}");
+    let (status, _) = s.post(
+        "/__admin/behavior",
+        "{\"transcript\":\"thanks, that worked\"}",
+    );
     assert_eq!(status, 200);
     let (_, body) = s.post(TRANSCRIPTIONS_PATH, "blob");
     assert_eq!(json(&body)["text"], "thanks, that worked");
@@ -927,7 +957,11 @@ fn stt_can_return_an_empty_transcript() {
     let s = Server::spawn(&["--empty-transcript"]);
     let (status, body) = s.post(TRANSCRIPTIONS_PATH, "blob");
     assert_eq!(status, 200);
-    assert_eq!(json(&body)["text"], "", "expected an empty transcript: {body}");
+    assert_eq!(
+        json(&body)["text"],
+        "",
+        "expected an empty transcript: {body}"
+    );
 
     // and the default is still a real transcript, so existing consumers are unaffected.
     let plain = Server::spawn(&[]);
@@ -1335,12 +1369,18 @@ fn context_window_smaller_request_reports_smaller_usage() {
     // the property a compaction loop depends on: shrinking the request shrinks
     // the reported usage, so a usage-based trigger sees the reduction.
     let s = Server::spawn(&["--context-window", "1000000"]);
-    s.post("/__admin/responses", "[{\"content\":\"a\"},{\"content\":\"b\"}]");
+    s.post(
+        "/__admin/responses",
+        "[{\"content\":\"a\"},{\"content\":\"b\"}]",
+    );
     let (_, big) = s.post(CHAT_PATH, &sized_chat_body(&"x".repeat(4000)));
     let (_, small) = s.post(CHAT_PATH, &sized_chat_body("x"));
     let big_prompt = json(&big)["usage"]["prompt_tokens"].as_u64().unwrap();
     let small_prompt = json(&small)["usage"]["prompt_tokens"].as_u64().unwrap();
-    assert!(big_prompt > small_prompt, "big {big_prompt} small {small_prompt}");
+    assert!(
+        big_prompt > small_prompt,
+        "big {big_prompt} small {small_prompt}"
+    );
 }
 
 #[test]
@@ -1353,7 +1393,11 @@ fn context_window_rejects_oversized_request_without_consuming() {
     let (status, body) = s.post(CHAT_PATH, &sized_chat_body(&"x".repeat(100)));
     assert_eq!(status, 400, "{body}");
     assert_eq!(json(&body)["error"]["code"], "context_length_exceeded");
-    assert_eq!(s.pending(), 1, "an overflowing request must not consume a spec");
+    assert_eq!(
+        s.pending(),
+        1,
+        "an overflowing request must not consume a spec"
+    );
 }
 
 #[test]
@@ -1373,7 +1417,10 @@ fn chars_per_token_scales_the_derivation() {
     s.post("/__admin/responses", "{\"content\":\"ok\"}");
     let content = "x".repeat(400);
     let (_, body) = s.post(CHAT_PATH, &sized_chat_body(&content));
-    assert_eq!(json(&body)["usage"]["prompt_tokens"], derived_prompt(&content, 2));
+    assert_eq!(
+        json(&body)["usage"]["prompt_tokens"],
+        derived_prompt(&content, 2)
+    );
 }
 
 #[test]
@@ -1392,7 +1439,10 @@ fn context_window_off_by_default() {
 #[test]
 fn context_window_settable_and_clearable_via_admin() {
     let s = Server::spawn(&[]);
-    s.post("/__admin/behavior", "{\"context_window\":123,\"chars_per_token\":2}");
+    s.post(
+        "/__admin/behavior",
+        "{\"context_window\":123,\"chars_per_token\":2}",
+    );
     let (_, body) = s.get("/__admin/behavior");
     assert_eq!(json(&body)["context_window"], 123);
     assert_eq!(json(&body)["chars_per_token"], 2);
@@ -1483,7 +1533,10 @@ fn images_honor_n_and_url_format() {
     let (_, body) = s.post(IMAGES_PATH, "{\"prompt\":\"x\",\"n\":3}");
     assert_eq!(json(&body)["data"].as_array().unwrap().len(), 3);
 
-    let (_, body) = s.post(IMAGES_PATH, "{\"prompt\":\"x\",\"response_format\":\"url\"}");
+    let (_, body) = s.post(
+        IMAGES_PATH,
+        "{\"prompt\":\"x\",\"response_format\":\"url\"}",
+    );
     let url = json(&body)["data"][0]["url"].as_str().unwrap().to_string();
     assert!(url.starts_with("data:image/png;base64,"), "{url}");
 }
@@ -1543,7 +1596,11 @@ fn speech_consent_gate_is_off_by_default() {
     // it is a crispasr extension, not openai. left on by default the mock would
     // reject plain openai traffic that every other consumer here sends.
     let s = Server::spawn(&[]);
-    assert_eq!(s.post(SPEECH_PATH, r#"{"input":"hi","voice":"narrator"}"#).0, 200);
+    assert_eq!(
+        s.post(SPEECH_PATH, r#"{"input":"hi","voice":"narrator"}"#)
+            .0,
+        200
+    );
 }
 
 #[test]
@@ -1583,7 +1640,11 @@ fn voice_registry_rejects_a_duplicate_name() {
     // one failure a workflow re-run actually hits: the name it chose last time
     // is still taken. the reply names `force` because the client has to find it.
     let s = Server::spawn(&[]);
-    assert_eq!(s.post(REGISTRY_VOICES_PATH, &voice_upload_body("narrator")).0, 201);
+    assert_eq!(
+        s.post(REGISTRY_VOICES_PATH, &voice_upload_body("narrator"))
+            .0,
+        201
+    );
     let (status, resp) = s.post(REGISTRY_VOICES_PATH, &voice_upload_body("narrator"));
     assert_eq!(status, 409);
     assert!(resp.contains("force"), "{resp}");
@@ -1592,7 +1653,11 @@ fn voice_registry_rejects_a_duplicate_name() {
 #[test]
 fn voice_registry_force_overwrites_an_existing_voice() {
     let s = Server::spawn(&[]);
-    assert_eq!(s.post(REGISTRY_VOICES_PATH, &voice_upload_body("narrator")).0, 201);
+    assert_eq!(
+        s.post(REGISTRY_VOICES_PATH, &voice_upload_body("narrator"))
+            .0,
+        201
+    );
     let path = format!("{REGISTRY_VOICES_PATH}?force=true");
     let (status, resp) = s.post(&path, &voice_upload_body("narrator"));
     assert_eq!(status, 201);
@@ -1682,9 +1747,19 @@ fn transcription_captures_measure_the_audio() {
         .map(|c| c["audio"].clone())
         .expect("a transcription capture");
     assert!(audio.is_object(), "no audio measurement: {audio}");
-    assert!(audio["samples"].as_u64().unwrap_or(0) > 0, "no samples: {audio}");
-    assert!(audio["peak"].as_u64().unwrap_or(0) > 1000, "not loud: {audio}");
-    assert_eq!(audio["silent"].as_bool(), Some(false), "loud audio read as silent");
+    assert!(
+        audio["samples"].as_u64().unwrap_or(0) > 0,
+        "no samples: {audio}"
+    );
+    assert!(
+        audio["peak"].as_u64().unwrap_or(0) > 1000,
+        "not loud: {audio}"
+    );
+    assert_eq!(
+        audio["silent"].as_bool(),
+        Some(false),
+        "loud audio read as silent"
+    );
 }
 
 #[test]
@@ -1697,8 +1772,16 @@ fn silence_is_reported_as_silent() {
         .find(|c| c["path"].as_str() == Some(TRANSCRIPTIONS_PATH))
         .map(|c| c["audio"].clone())
         .expect("a transcription capture");
-    assert_eq!(audio["silent"].as_bool(), Some(true), "silence read as sound: {audio}");
-    assert_eq!(audio["peak"].as_u64(), Some(0), "silence has a peak: {audio}");
+    assert_eq!(
+        audio["silent"].as_bool(),
+        Some(true),
+        "silence read as sound: {audio}"
+    );
+    assert_eq!(
+        audio["peak"].as_u64(),
+        Some(0),
+        "silence has a peak: {audio}"
+    );
 }
 
 #[test]
@@ -1717,7 +1800,10 @@ fn reject_silent_audio_refuses_silence() {
     let (status, body) = s.post_bytes(TRANSCRIPTIONS_PATH, &multipart_audio(&pcm(512, 0)));
     assert_eq!(status, 400, "silence was accepted: {body}");
     assert!(
-        json(&body)["error"]["message"].as_str().unwrap_or("").contains("silent"),
+        json(&body)["error"]["message"]
+            .as_str()
+            .unwrap_or("")
+            .contains("silent"),
         "the error does not say why: {body}"
     );
 }
@@ -1741,7 +1827,10 @@ fn a_body_with_no_audio_is_not_measured() {
         .iter()
         .find(|c| c["path"].as_str() == Some(TRANSCRIPTIONS_PATH))
         .expect("a capture");
-    assert!(cap["audio"].is_null(), "measured audio that was not there: {cap}");
+    assert!(
+        cap["audio"].is_null(),
+        "measured audio that was not there: {cap}"
+    );
 }
 
 // llama.cpp's native scoring surface (--llamacpp). a decision harness reads a
@@ -1960,7 +2049,11 @@ fn a_default_scoring_answer_replies_to_every_read() {
         r#"{"probs":{"A":0.1,"B":0.9}}"#,
     ]);
     let (_, body) = s.post(COMPLETION_PATH, &completion_body("q1", 64));
-    assert_eq!(entries(&body)[0]["id"].as_u64(), Some(66), "the default did not answer: {body}");
+    assert_eq!(
+        entries(&body)[0]["id"].as_u64(),
+        Some(66),
+        "the default did not answer: {body}"
+    );
     let (_, body) = s.post(COMPLETION_PATH, &completion_body("q2", 64));
     assert_eq!(
         entries(&body)[0]["id"].as_u64(),
@@ -1969,7 +2062,10 @@ fn a_default_scoring_answer_replies_to_every_read() {
     );
 
     // a programmed spec still comes first, and the default resumes after it.
-    s.post(LLAMA_PROBS_PATH, &serde_json::json!({"probs": {"A": 1.0}}).to_string());
+    s.post(
+        LLAMA_PROBS_PATH,
+        &serde_json::json!({"probs": {"A": 1.0}}).to_string(),
+    );
     let (_, body) = s.post(COMPLETION_PATH, &completion_body("q3", 64));
     assert_eq!(entries(&body)[0]["id"].as_u64(), Some(65));
     let (_, body) = s.post(COMPLETION_PATH, &completion_body("q4", 64));
@@ -2081,8 +2177,12 @@ fn embeddings_stay_closed_until_a_pooling_is_chosen() {
         // the admin routes that program the family are always listed; the
         // routes a client would call are not
         assert!(
-            !json(&body)["endpoints"].to_string().contains("POST /embedding")
-                && !json(&body)["endpoints"].to_string().contains("POST /v1/embeddings"),
+            !json(&body)["endpoints"]
+                .to_string()
+                .contains("POST /embedding")
+                && !json(&body)["endpoints"]
+                    .to_string()
+                    .contains("POST /v1/embeddings"),
             "the listing advertises a disabled family: {body}"
         );
     }
@@ -2103,7 +2203,11 @@ fn pooling_none_returns_a_state_per_token_derived_from_its_id() {
 
     // a prompt of token ids, which is how a client that tokenized piece by piece
     // sends it. no token is added: the rows are the ids that were sent.
-    let (_, body) = embed(&s, EMBEDDING_PATH, serde_json::json!({"content": [7, 300, 9]}));
+    let (_, body) = embed(
+        &s,
+        EMBEDDING_PATH,
+        serde_json::json!({"content": [7, 300, 9]}),
+    );
     assert_eq!(
         rows(&body).iter().map(|r| r[0]).collect::<Vec<f64>>(),
         vec![7.0, 300.0, 9.0]
@@ -2116,7 +2220,11 @@ fn pooling_none_returns_a_state_per_token_derived_from_its_id() {
 #[test]
 fn a_scripted_vector_is_the_last_position() {
     let s = Server::spawn(&[FLAG_LLAMACPP, FLAG_POOLING, "none"]);
-    embed(&s, LLAMA_EMBEDDINGS_PATH, serde_json::json!({"vector": [1.5, -2.0, 0.25]}));
+    embed(
+        &s,
+        LLAMA_EMBEDDINGS_PATH,
+        serde_json::json!({"vector": [1.5, -2.0, 0.25]}),
+    );
     let (_, body) = embed(&s, EMBEDDING_PATH, serde_json::json!({"content": "AB"}));
     // the other positions take the scripted vector's width, so a reply is one
     // rectangular matrix as it is on the real server.
@@ -2132,7 +2240,11 @@ fn pooling_none_is_refused_on_the_openai_route() {
     // llama-server's own refusal, which is how a client learns it has to read
     // the native route. the spec it did not read stays queued.
     let s = Server::spawn(&[FLAG_LLAMACPP, FLAG_POOLING, "none"]);
-    embed(&s, LLAMA_EMBEDDINGS_PATH, serde_json::json!({"vector": [3.0]}));
+    embed(
+        &s,
+        LLAMA_EMBEDDINGS_PATH,
+        serde_json::json!({"vector": [3.0]}),
+    );
     let (status, body) = embed(&s, OAI_EMBEDDINGS_PATH, serde_json::json!({"input": "AB"}));
     assert_eq!(status, 400, "{body}");
     assert!(
@@ -2148,7 +2260,11 @@ fn pooling_none_is_refused_on_the_openai_route() {
 #[test]
 fn pooling_last_returns_one_vector_and_the_token_count() {
     let s = Server::spawn(&[FLAG_LLAMACPP, FLAG_POOLING, "last"]);
-    embed(&s, LLAMA_EMBEDDINGS_PATH, serde_json::json!({"vector": [3.0, 4.0]}));
+    embed(
+        &s,
+        LLAMA_EMBEDDINGS_PATH,
+        serde_json::json!({"vector": [3.0, 4.0]}),
+    );
     let (status, body) = embed(
         &s,
         OAI_EMBEDDINGS_PATH,
@@ -2163,7 +2279,11 @@ fn pooling_last_returns_one_vector_and_the_token_count() {
     assert_eq!(v["usage"]["total_tokens"].as_u64(), Some(5));
 
     // the native route answers the same vector as a matrix of one row.
-    embed(&s, LLAMA_EMBEDDINGS_PATH, serde_json::json!({"vector": [3.0, 4.0]}));
+    embed(
+        &s,
+        LLAMA_EMBEDDINGS_PATH,
+        serde_json::json!({"vector": [3.0, 4.0]}),
+    );
     let (_, body) = embed(
         &s,
         EMBEDDING_PATH,
@@ -2178,9 +2298,21 @@ fn a_pooled_vector_is_normalised_unless_the_request_declines() {
     // state, so a client that forgets to decline gets a vector that points the
     // right way and has the wrong length, and this is how a test sees that.
     let s = Server::spawn(&[FLAG_LLAMACPP, FLAG_POOLING, "last"]);
-    embed(&s, LLAMA_DEFAULT_EMBEDDING_PATH, serde_json::json!({"vector": [3.0, 4.0]}));
-    s.req("PUT", LLAMA_DEFAULT_EMBEDDING_PATH, r#"{"vector":[3.0,4.0]}"#);
-    let (_, body) = embed(&s, OAI_EMBEDDINGS_PATH, serde_json::json!({"input": "hello"}));
+    embed(
+        &s,
+        LLAMA_DEFAULT_EMBEDDING_PATH,
+        serde_json::json!({"vector": [3.0, 4.0]}),
+    );
+    s.req(
+        "PUT",
+        LLAMA_DEFAULT_EMBEDDING_PATH,
+        r#"{"vector":[3.0,4.0]}"#,
+    );
+    let (_, body) = embed(
+        &s,
+        OAI_EMBEDDINGS_PATH,
+        serde_json::json!({"input": "hello"}),
+    );
     let unit = floats(&json(&body)["data"][0]["embedding"]);
     assert!(approx(unit[0], 0.6) && approx(unit[1], 0.8), "{body}");
     let (_, body) = embed(
@@ -2197,7 +2329,12 @@ fn the_default_embedding_answers_until_it_is_cleared() {
     // "answer this way until told otherwise" needs saying once.
     let s = Server::spawn(&[FLAG_LLAMACPP, FLAG_POOLING, "none"]);
     assert_eq!(
-        s.req("PUT", LLAMA_DEFAULT_EMBEDDING_PATH, r#"{"vector":[9.0,9.5]}"#).0,
+        s.req(
+            "PUT",
+            LLAMA_DEFAULT_EMBEDDING_PATH,
+            r#"{"vector":[9.0,9.5]}"#
+        )
+        .0,
         200
     );
     for _ in 0..2 {
@@ -2205,7 +2342,11 @@ fn the_default_embedding_answers_until_it_is_cleared() {
         assert_eq!(rows(&body)[1], vec![9.0, 9.5]);
     }
     // a queued spec still comes first, and the default resumes after it.
-    embed(&s, LLAMA_EMBEDDINGS_PATH, serde_json::json!({"vector": [1.0, 2.0]}));
+    embed(
+        &s,
+        LLAMA_EMBEDDINGS_PATH,
+        serde_json::json!({"vector": [1.0, 2.0]}),
+    );
     let (_, body) = embed(&s, EMBEDDING_PATH, serde_json::json!({"content": "AB"}));
     assert_eq!(rows(&body)[1], vec![1.0, 2.0]);
     let (_, body) = embed(&s, EMBEDDING_PATH, serde_json::json!({"content": "AB"}));
@@ -2221,7 +2362,11 @@ fn the_default_embedding_answers_until_it_is_cleared() {
 #[test]
 fn an_embedding_spec_that_is_not_a_vector_is_refused() {
     let s = Server::spawn(&[FLAG_LLAMACPP, FLAG_POOLING, "none"]);
-    for bad in [r#"{"vector":"wide"}"#, r#"{"vector":[]}"#, r#"{"vector":[1,"two"]}"#] {
+    for bad in [
+        r#"{"vector":"wide"}"#,
+        r#"{"vector":[]}"#,
+        r#"{"vector":[1,"two"]}"#,
+    ] {
         let (status, body) = s.post(LLAMA_EMBEDDINGS_PATH, bad);
         assert_eq!(status, 400, "a bad spec was accepted: {bad} -> {body}");
     }
@@ -2258,7 +2403,11 @@ fn an_embedding_request_without_a_prompt_is_refused() {
 #[test]
 fn embeddings_are_reachable_behind_llama_swap_and_reset_with_the_rest() {
     let s = Server::spawn(&[FLAG_LLAMACPP, FLAG_POOLING, "last", "--llamaswap"]);
-    embed(&s, LLAMA_EMBEDDINGS_PATH, serde_json::json!({"vector": [2.0, 0.0]}));
+    embed(
+        &s,
+        LLAMA_EMBEDDINGS_PATH,
+        serde_json::json!({"vector": [2.0, 0.0]}),
+    );
     let (status, body) = embed(
         &s,
         "/upstream/fake-model/v1/embeddings",
@@ -2275,12 +2424,148 @@ fn embeddings_are_reachable_behind_llama_swap_and_reset_with_the_rest() {
 
     // a reset empties this queue with the others, and the pooling is a
     // behavior a caller can change without a restart.
-    embed(&s, LLAMA_EMBEDDINGS_PATH, serde_json::json!({"vector": [5.0]}));
+    embed(
+        &s,
+        LLAMA_EMBEDDINGS_PATH,
+        serde_json::json!({"vector": [5.0]}),
+    );
     s.post("/__admin/reset", "{}");
     let (_, body) = s.get(LLAMA_EMBEDDINGS_PATH);
-    assert_eq!(json(&body)["embeddings"].as_array().map(|a| a.len()), Some(0));
+    assert_eq!(
+        json(&body)["embeddings"].as_array().map(|a| a.len()),
+        Some(0)
+    );
     s.post("/__admin/behavior", r#"{"pooling":"none"}"#);
     let (_, body) = embed(&s, EMBEDDING_PATH, serde_json::json!({"content": "AB"}));
     assert_eq!(rows(&body).len(), 2);
 }
 
+// ---- gemini's interactions api (--gemini) ----
+
+const FLAG_GEMINI: &str = "--gemini";
+const INTERACTIONS_PATH: &str = "/v1beta/interactions";
+
+impl Server {
+    // POST as a gemini client does: the key rides `x-goog-api-key`, not a bearer.
+    fn post_keyed(&self, path: &str, body: &str) -> (u16, String) {
+        let mut stream = TcpStream::connect(&self.addr).expect("connect");
+        stream.set_read_timeout(Some(READ_TIMEOUT)).unwrap();
+        let raw = format!(
+            "POST {path} HTTP/1.1\r\nHost: {}\r\nx-goog-api-key: test\r\n\
+             Content-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            self.addr,
+            body.len()
+        );
+        stream.write_all(raw.as_bytes()).unwrap();
+        let mut resp = String::new();
+        stream.read_to_string(&mut resp).unwrap();
+        let (head, body) = resp.split_once("\r\n\r\n").unwrap_or((resp.as_str(), ""));
+        let status = head.split_whitespace().nth(1).unwrap().parse().unwrap();
+        (status, body.to_string())
+    }
+}
+
+// a speech request in the shape google documents: the text as verbatim transcript, audio back.
+fn gemini_speech(stream: bool) -> String {
+    serde_json::json!({
+        "model": "gemini-3.8-flash-tts",
+        "input": [{"type": "user_input", "content": [{"type": "text", "text": "hi"}]}],
+        "response_format": {"type": "audio", "mime_type": "audio/l16", "sample_rate": 24000},
+        "generation_config": {"speech_config": [{"voice": "Kore"}]},
+        "stream": stream,
+    })
+    .to_string()
+}
+
+#[test]
+fn gemini_is_not_served_unless_asked_for() {
+    let s = Server::spawn(&[]);
+    let (status, body) = s.post_keyed(INTERACTIONS_PATH, &gemini_speech(true));
+    assert_eq!(status, 404, "{body}");
+    let advertised = json(&body)["endpoints"].to_string();
+    assert!(
+        !advertised.contains(INTERACTIONS_PATH),
+        "a family that is off was advertised: {body}"
+    );
+}
+
+#[test]
+fn gemini_speech_streams_the_same_audio_the_openai_route_serves() {
+    let s = Server::spawn(&[FLAG_GEMINI]);
+    let raw_body =
+        "{\"input\":\"hi\",\"model\":\"tts-1\",\"voice\":\"alloy\",\"response_format\":\"pcm\"}";
+    let (_, _, raw) = s.req_bytes("POST", SPEECH_PATH, raw_body);
+
+    let (status, out) = s.post_keyed(INTERACTIONS_PATH, &gemini_speech(true));
+    assert_eq!(status, 200, "{out}");
+    let mut pcm = Vec::new();
+    for line in out.lines().filter_map(|l| l.strip_prefix("data: ")) {
+        let event = json(line);
+        if event["event_type"] == "step.delta" && event["delta"]["type"] == "audio" {
+            pcm.extend(decode_b64(
+                event["delta"]["data"].as_str().expect("delta data"),
+            ));
+        }
+    }
+    assert_eq!(
+        pcm, raw,
+        "the streamed deltas are not the pcm the speech route serves"
+    );
+}
+
+#[test]
+fn gemini_speech_unary_is_one_wav_of_that_audio() {
+    let s = Server::spawn(&[FLAG_GEMINI]);
+    let (status, out) = s.post_keyed(INTERACTIONS_PATH, &gemini_speech(false));
+    assert_eq!(status, 200, "{out}");
+    let content = &json(&out)["steps"][0]["content"][0];
+    assert_eq!(content["type"], "audio");
+    assert_eq!(content["mime_type"], "audio/wav");
+    let wav = decode_b64(content["data"].as_str().expect("audio data"));
+    assert_eq!(&wav[..4], b"RIFF");
+    assert_eq!(u32::from_le_bytes(wav[24..28].try_into().unwrap()), 24000);
+    let raw_body =
+        "{\"input\":\"hi\",\"model\":\"tts-1\",\"voice\":\"alloy\",\"response_format\":\"pcm\"}";
+    let (_, _, raw) = s.req_bytes("POST", SPEECH_PATH, raw_body);
+    assert_eq!(&wav[44..], raw.as_slice());
+}
+
+#[test]
+fn gemini_answers_a_request_for_text_with_the_transcript() {
+    let s = Server::spawn(&[FLAG_GEMINI, "--transcript", "HEARD-OVER-GEMINI"]);
+    let body = serde_json::json!({
+        "model": "gemini-3.8-flash",
+        "input": [{"type": "text", "text": "Generate a transcript of the speech."},
+                  {"type": "audio", "data": "AAAA", "mime_type": "audio/wav"}],
+    });
+    let (status, out) = s.post_keyed(INTERACTIONS_PATH, &body.to_string());
+    assert_eq!(status, 200, "{out}");
+    let content = &json(&out)["steps"][0]["content"][0];
+    assert_eq!(content["type"], "text");
+    assert_eq!(content["text"], "HEARD-OVER-GEMINI");
+    // and the request is captured like any other, so a consumer can read what it asked.
+    let captured = s.captures();
+    assert_eq!(captured.last().unwrap()["path"], INTERACTIONS_PATH);
+}
+
+#[test]
+fn gemini_refuses_a_request_with_no_key_as_google_does() {
+    let s = Server::spawn(&[FLAG_GEMINI]);
+    let (status, out) = s.post(INTERACTIONS_PATH, &gemini_speech(true));
+    assert_eq!(status, 401, "{out}");
+    assert_eq!(json(&out)["error"]["status"], "UNAUTHENTICATED");
+}
+
+#[test]
+fn version_flags_print_name_and_version() {
+    let expected = format!("fake-openai {}\n", env!("CARGO_PKG_VERSION"));
+    for flag in ["--version", "-V"] {
+        let out = Command::new(BIN).arg(flag).output().expect("spawn binary");
+        assert!(
+            out.status.success(),
+            "{flag} failed: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert_eq!(String::from_utf8_lossy(&out.stdout), expected);
+    }
+}

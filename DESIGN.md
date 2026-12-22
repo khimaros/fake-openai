@@ -41,6 +41,7 @@ tiny_http accept (one thread per request)
        POST /completion            -> handlers::llama::Completion (--llamacpp)
        POST /embedding[s], /v1/embeddings -> handlers::llama::Embedding
                                              (--llamacpp --pooling)
+       POST /v1beta/interactions   -> handlers::gemini::Interactions (--gemini)
        (no match)                  -> 404 with an endpoint listing
   -> non-admin: pay connect_delay_ms (slow-first-byte injection), then capture
   -> write response; ignore broken pipe

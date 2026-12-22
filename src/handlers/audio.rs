@@ -18,7 +18,7 @@ pub const REGISTRY_VOICES_PATH: &str = "/v1/voices";
 
 const CONTENT_TYPE_PCM: &str = "audio/pcm";
 // divisible by 3 so the base64 of the streaming frame needs no padding.
-const PCM_FRAME_LEN: usize = 1536;
+pub const PCM_FRAME_LEN: usize = 1536;
 // the ramp's period. PRIME, and so coprime with the 2-byte s16_le sample width: a stream that
 // slipped by one byte cannot coincidentally re-align, which a power-of-two period would allow.
 const PCM_RAMP_PERIOD: usize = 251;
@@ -26,7 +26,7 @@ const PCM_RAMP_PERIOD: usize = 251;
 // is the audio that was sent -- in order, unshifted, untruncated. this was silence once, and
 // silence cannot distinguish success from a byte-shifted stream, a dropped frame, or a
 // truncated body: every one of those is still a run of zeros.
-const PCM_FRAME: [u8; PCM_FRAME_LEN] = pcm_ramp();
+pub const PCM_FRAME: [u8; PCM_FRAME_LEN] = pcm_ramp();
 
 const fn pcm_ramp() -> [u8; PCM_FRAME_LEN] {
     let mut out = [0u8; PCM_FRAME_LEN];
@@ -190,8 +190,7 @@ impl Handler for AudioVoices {
         if req.method != "POST" {
             return HttpResponse::json(200, &json!({"voices": [DEFAULT_VOICE]}));
         }
-        let name =
-            multipart_field(&req.body, "name").unwrap_or_else(|| CLONED_VOICE.to_string());
+        let name = multipart_field(&req.body, "name").unwrap_or_else(|| CLONED_VOICE.to_string());
         HttpResponse::json(
             200,
             &json!({"id": name, "name": name, "object": "voice", "created": 0}),

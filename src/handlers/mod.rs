@@ -6,6 +6,7 @@ use crate::state::Shared;
 
 pub mod audio;
 pub mod chat;
+pub mod gemini;
 pub mod images;
 pub mod llama;
 pub mod models;

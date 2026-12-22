@@ -39,7 +39,12 @@ impl Handler for Embedding {
     }
 
     fn handle(&self, state: &Shared, req: &ParsedRequest) -> HttpResponse {
-        let oai = req.path.split('?').next().unwrap_or("").ends_with(OAI_EMBEDDINGS_PATH);
+        let oai = req
+            .path
+            .split('?')
+            .next()
+            .unwrap_or("")
+            .ends_with(OAI_EMBEDDINGS_PATH);
         let pooled = state.pooling().as_deref() == Some(llama::POOLING_LAST);
         if oai && !pooled {
             // refused before the queue is read, so the spec waits for the
@@ -68,8 +73,8 @@ impl Handler for Embedding {
             return HttpResponse::json(200, &json!([{"index": 0, "embedding": rows}]));
         }
         let last = rows.pop().unwrap_or_default();
-        let raw = req.body.get("embd_normalize").and_then(|n| n.as_i64())
-            == Some(llama::RAW_NORMALIZE);
+        let raw =
+            req.body.get("embd_normalize").and_then(|n| n.as_i64()) == Some(llama::RAW_NORMALIZE);
         let vector = if raw { last } else { llama::unit(&last) };
         if !oai {
             return HttpResponse::json(200, &json!([{"index": 0, "embedding": [vector]}]));

@@ -39,9 +39,18 @@ import urllib.request
 from pathlib import Path
 
 # the binary lives in this checkout (clients/python/ -> repo root is parents[2]).
-# FAKE_OPENAI_BIN overrides, e.g. to point at a release build.
+# prefers target/release (produced by `make build` and kept by `make clean-intermediates`),
+# falling back to target/debug; FAKE_OPENAI_BIN overrides.
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-BIN = Path(os.environ.get("FAKE_OPENAI_BIN") or _REPO_ROOT / "target" / "debug" / "fake-openai")
+
+
+def _default_bin():
+    release = _REPO_ROOT / "target" / "release" / "fake-openai"
+    debug = _REPO_ROOT / "target" / "debug" / "fake-openai"
+    return release if release.exists() else debug
+
+
+BIN = Path(os.environ.get("FAKE_OPENAI_BIN") or _default_bin())
 
 # the binary announces its chosen url on this stdout line; the admin api shares
 # the port under /__admin (without the /v1 suffix).
